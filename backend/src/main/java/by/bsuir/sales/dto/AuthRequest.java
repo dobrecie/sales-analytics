@@ -1,9 +1,8 @@
 package by.bsuir.sales.dto;
 
-import lombok.Data;
+import jakarta.validation.constraints.NotBlank;
 
-@Data
-public class AuthRequest {
-    private String login;
-    private String password;
+public record AuthRequest(
+        @NotBlank(message = "Введите логин") String login,
+        @NotBlank(message = "Введите пароль") String password) {
 }

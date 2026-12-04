@@ -1,20 +1,21 @@
 package by.bsuir.sales.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-@Data
-@AllArgsConstructor
-public class DealDto {
-    private Integer id;
-    private String name;
-    private String clientName;
-    private String managerName;
-    private BigDecimal amount;
-    private String stageName;
-    private LocalDate createdDate;
-    private LocalDate closedDate;
+public record DealDto(
+        Integer id,
+        String name,
+        Integer clientId,
+        String clientName,
+        Integer managerId,
+        String managerName,
+        BigDecimal amount,
+        Integer stageId,
+        String stageName,
+        Integer stageOrder,
+        Boolean stageFinal,
+        Boolean stageSuccess,
+        LocalDate createdDate,
+        LocalDate closedDate) {
 }

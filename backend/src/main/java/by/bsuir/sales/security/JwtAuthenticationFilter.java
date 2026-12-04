@@ -1,11 +1,11 @@
 package by.bsuir.sales.security;
 
-import by.bsuir.sales.entity.User;
 import by.bsuir.sales.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -15,65 +15,43 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Collections;
+import java.util.List;
 
+/**
+ * Извлекает JWT из заголовка Authorization: Bearer (SEC-3) и аутентифицирует запрос.
+ * Роль и статус активности берутся из БД, поэтому блокировка учётной записи (SEC-4)
+ * и смена роли действуют сразу, не дожидаясь истечения токена.
+ */
 @Component
+@RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+    private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService, UserRepository userRepository) {
-        this.jwtService = jwtService;
-        this.userRepository = userRepository;
-    }
-
     @Override
-    protected void doFilterInternal(
-            @NonNull HttpServletRequest request,
-            @NonNull HttpServletResponse response,
-            @NonNull FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(@NonNull HttpServletRequest request,
+                                    @NonNull HttpServletResponse response,
+                                    @NonNull FilterChain filterChain) throws ServletException, IOException {
+        String header = request.getHeader("Authorization");
 
-        System.out.println("=== JWT FILTER ===");
-        System.out.println("Request URI: " + request.getRequestURI());
-        System.out.println("Method: " + request.getMethod());
+        if (header != null && header.startsWith(BEARER_PREFIX)
+                && SecurityContextHolder.getContext().getAuthentication() == null) {
+            String token = header.substring(BEARER_PREFIX.length());
 
-        final String authHeader = request.getHeader("Authorization");
-
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            System.out.println(">>> NO TOKEN in header, passing through");
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        final String token = authHeader.substring(7);
-        System.out.println(">>> Token found, length=" + token.length());
-
-        try {
-            final String username = jwtService.extractUsername(token);
-            System.out.println(">>> Extracted username: " + username);
-
-            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                User user = userRepository.findByLogin(username).orElse(null);
-                System.out.println(">>> User found in DB: " + (user != null));
-
-                if (user != null && jwtService.isTokenValid(token, username)) {
-                    String role = jwtService.extractClaim(token, claims -> claims.get("role", String.class));
-                    System.out.println(">>> Role from token: " + role);
-                    System.out.println(">>> Authority will be: ROLE_" + role);
-
-                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                            user, null, Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role)));
-                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(authToken);
-                    System.out.println(">>> AUTHENTICATION SET SUCCESSFULLY");
-                } else {
-                    System.out.println(">>> User not found OR token invalid");
-                }
-            }
-        } catch (Exception e) {
-            System.out.println(">>> ERROR in JWT filter: " + e.getMessage());
-            e.printStackTrace();
+            jwtService.extractValidLogin(token)
+                    .flatMap(userRepository::findByLogin)
+                    .filter(user -> Boolean.TRUE.equals(user.getIsActive()))
+                    .ifPresent(user -> {
+                        String role = user.getRole().getName();
+                        AuthUser principal = new AuthUser(user.getId(), user.getLogin(), role);
+                        var authentication = new UsernamePasswordAuthenticationToken(
+                                principal, null, List.of(new SimpleGrantedAuthority("ROLE_" + role)));
+                        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                        SecurityContextHolder.getContext().setAuthentication(authentication);
+                    });
         }
 
         filterChain.doFilter(request, response);

@@ -1,3 +1,6 @@
+# Режимы запуска:
+#   docker compose up -d                  — только PostgreSQL + pgAdmin (для разработки)
+#   docker compose --profile app up -d    — вся система: БД + backend + frontend (http://localhost:8080)
 services:
   postgres:
     image: postgres:17
@@ -11,7 +14,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sales_analytics"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -27,6 +30,30 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  backend:
+    profiles: ["app"]
+    build: ./backend
+    container_name: sales-backend
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/sales_analytics
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      CORS_ORIGINS: http://localhost:8080,http://localhost:5173
+    ports:
+      - "9090:9090"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    profiles: ["app"]
+    build: ./frontend
+    container_name: sales-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
 
 volumes:
   pgdata:

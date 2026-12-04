@@ -1,15 +1,22 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { lazy } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthProvider';
-import { ProtectedRoute } from './auth/ProtectedRoute';
-import { LoginPage } from './pages/LoginPage';
+import { ProtectedRoute, RoleGuard, HomeRedirect } from './auth/ProtectedRoute';
 import { MainLayout } from './components/MainLayout';
-import { DashboardPage } from './pages/DashboardPage';
-import { UsersPage } from './pages/UsersPage';
-import { DealsPage } from './pages/DealsPage';
-import { PlansPage } from './pages/PlansPage';
-import { AnalysisPage } from './pages/AnalysisPage';
-import { ReportsPage } from './pages/ReportsPage';
-import { ProfilePage } from './pages/ProfilePage';
+import { LoginPage } from './pages/LoginPage';
+
+// Страницы загружаются по требованию — меньше стартовый бандл
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
+const DealsPage = lazy(() => import('./pages/DealsPage').then((m) => ({ default: m.DealsPage })));
+const PlansPage = lazy(() => import('./pages/PlansPage').then((m) => ({ default: m.PlansPage })));
+const AnalysisPage = lazy(() => import('./pages/AnalysisPage').then((m) => ({ default: m.AnalysisPage })));
+const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const KpiPage = lazy(() => import('./pages/KpiPage').then((m) => ({ default: m.KpiPage })));
+const ReferencesPage = lazy(() => import('./pages/ReferencesPage').then((m) => ({ default: m.ReferencesPage })));
+const ClientsPage = lazy(() => import('./pages/ClientsPage').then((m) => ({ default: m.ClientsPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 function App() {
   return (
@@ -17,44 +24,40 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/" element={<Navigate to="/login" replace />} />
-          
-          {/* Защищённые маршруты */}
-          <Route path="/dashboard" element={
-            <ProtectedRoute allowedRoles={['HEAD']}>
-              <MainLayout><DashboardPage /></MainLayout>
-            </ProtectedRoute>
-          } />
-          <Route path="/users" element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
-              <MainLayout><UsersPage /></MainLayout>
-            </ProtectedRoute>
-          } />
-          <Route path="/deals" element={
-            <ProtectedRoute allowedRoles={['HEAD', 'MANAGER']}>
-              <MainLayout><DealsPage /></MainLayout>
-            </ProtectedRoute>
-          } />
-          <Route path="/plans" element={
-            <ProtectedRoute allowedRoles={['HEAD']}>
-              <MainLayout><PlansPage /></MainLayout>
-            </ProtectedRoute>
-          } />
-          <Route path="/analysis" element={
-            <ProtectedRoute allowedRoles={['HEAD']}>
-              <MainLayout><AnalysisPage /></MainLayout>
-            </ProtectedRoute>
-          } />
-          <Route path="/reports" element={
-            <ProtectedRoute allowedRoles={['HEAD']}>
-              <MainLayout><ReportsPage /></MainLayout>
-            </ProtectedRoute>
-          } />
-          <Route path="/profile" element={
-            <ProtectedRoute>
-              <MainLayout><ProfilePage /></MainLayout>
-            </ProtectedRoute>
-          } />
+
+          {/* Все страницы ниже требуют входа и отображаются внутри MainLayout */}
+          <Route
+            element={
+              <ProtectedRoute>
+                <MainLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<HomeRedirect />} />
+
+            <Route element={<RoleGuard roles={['HEAD']} />}>
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/plans" element={<PlansPage />} />
+              <Route path="/analysis" element={<AnalysisPage />} />
+              <Route path="/reports" element={<ReportsPage />} />
+            </Route>
+
+            <Route element={<RoleGuard roles={['HEAD', 'MANAGER']} />}>
+              <Route path="/deals" element={<DealsPage />} />
+              <Route path="/kpi" element={<KpiPage />} />
+              <Route path="/clients" element={<ClientsPage />} />
+            </Route>
+
+            <Route element={<RoleGuard roles={['ADMIN']} />}>
+              <Route path="/users" element={<UsersPage />} />
+              <Route path="/references" element={<ReferencesPage />} />
+            </Route>
+
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

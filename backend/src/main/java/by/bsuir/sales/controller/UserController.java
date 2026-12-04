@@ -1,14 +1,17 @@
 package by.bsuir.sales.controller;
 
 import by.bsuir.sales.dto.CreateUserRequest;
+import by.bsuir.sales.dto.UpdateUserRequest;
 import by.bsuir.sales.dto.UserDto;
 import by.bsuir.sales.service.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/** Учётные записи. Доступ — только ADMIN (настроено в SecurityConfig по префиксу /api/admin). */
 @RestController
 @RequestMapping("/api/admin/users")
 @RequiredArgsConstructor
@@ -17,17 +20,23 @@ public class UserController {
     private final UserService userService;
 
     @GetMapping
-    public ResponseEntity<List<UserDto>> getUsers() {
-        return ResponseEntity.ok(userService.getAllUsers());
-    }
-
-    @PatchMapping("/{id}/toggle-active")
-    public ResponseEntity<UserDto> toggleActive(@PathVariable Integer id) {
-        return ResponseEntity.ok(userService.toggleActive(id));
+    public List<UserDto> getUsers() {
+        return userService.getAllUsers();
     }
 
     @PostMapping
-    public ResponseEntity<UserDto> createUser(@RequestBody CreateUserRequest request) {
-        return ResponseEntity.ok(userService.createUser(request));
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserDto createUser(@Valid @RequestBody CreateUserRequest request) {
+        return userService.createUser(request);
+    }
+
+    @PutMapping("/{id}")
+    public UserDto updateUser(@PathVariable Integer id, @Valid @RequestBody UpdateUserRequest request) {
+        return userService.updateUser(id, request);
+    }
+
+    @PatchMapping("/{id}/toggle-active")
+    public UserDto toggleActive(@PathVariable Integer id) {
+        return userService.toggleActive(id);
     }
 }

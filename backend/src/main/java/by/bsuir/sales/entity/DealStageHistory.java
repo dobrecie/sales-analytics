@@ -20,6 +20,12 @@ public class DealStageHistory {
     @JoinColumn(name = "deal_id", nullable = false)
     private Deal deal;
 
+    /** Этап, с которого сделка была переведена (null — сделка только что создана). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "from_stage_id")
+    private DealStage fromStage;
+
+    /** Этап, на который сделка была переведена. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "stage_id", nullable = false)
     private DealStage stage;

@@ -9,13 +9,26 @@ import by.bsuir.sales.repository.ManagerRepository;
 import by.bsuir.sales.repository.RoleRepository;
 import by.bsuir.sales.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+
+/**
+ * Создаёт базовые учётные записи (admin / head / manager, пароль password123), если их нет.
+ * Справочники (роли, подразделения, этапы, виды KPI) заполняются миграциями Flyway.
+ */
+@Slf4j
+@Order(1)
 @Component
 @RequiredArgsConstructor
 public class DataInitializer implements CommandLineRunner {
+
+    public static final String DEFAULT_PASSWORD = "password123";
 
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
@@ -24,68 +37,58 @@ public class DataInitializer implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
 
     @Override
+    @Transactional
     public void run(String... args) {
-        // 1. Создаем роли (если их нет)
-        Role adminRole = roleRepository.findByName("ADMIN")
-                .orElseGet(() -> {
-                    Role role = new Role();
-                    role.setName("ADMIN");
-                    return roleRepository.save(role);
-                });
-        Role headRole = roleRepository.findByName("HEAD")
-                .orElseGet(() -> {
-                    Role role = new Role();
-                    role.setName("HEAD");
-                    return roleRepository.save(role);
-                });
-        Role managerRole = roleRepository.findByName("MANAGER")
-                .orElseGet(() -> {
-                    Role role = new Role();
-                    role.setName("MANAGER");
-                    return roleRepository.save(role);
-                });
+        Role adminRole = role("ADMIN");
+        Role headRole = role("HEAD");
+        Role managerRole = role("MANAGER");
+        Department corporate = department("Отдел корпоративных продаж");
 
-        // 2. Создаем подразделение (effectively final)
-        Department corpDept = departmentRepository.findById(1)
-                .orElseGet(() -> {
-                    Department dept = new Department();
-                    dept.setName("Отдел корпоративных продаж");
-                    return departmentRepository.save(dept);
-                });
-
-        // 3. Создаем пользователей (пароль для всех: "password123")
-        String encodedPassword = passwordEncoder.encode("password123");
-
-        createUserIfNotExists("admin", "Администратор Системы", "admin@sales.com", adminRole, encodedPassword);
-        createUserIfNotExists("head", "Руководитель Отдела", "head@sales.com", headRole, encodedPassword);
-
-        User managerUser = createUserIfNotExists("manager", "Менеджер Иванов", "manager@sales.com", managerRole,
-                encodedPassword);
-
-        // 4. Привязываем пользователя к менеджеру
-        managerRepository.findByUserId(managerUser.getId()).ifPresentOrElse(
-                m -> {
-                },
-                () -> {
-                    Manager manager = new Manager();
-                    manager.setUser(managerUser);
-                    manager.setDepartment(corpDept);
-                    manager.setPosition("Менеджер по продажам");
-                    manager.setIsActive(true);
-                    managerRepository.save(manager);
-                });
+        createUserIfMissing("admin", "Администратор Системы", "admin@sales.by", adminRole);
+        createUserIfMissing("head", "Ковалёв Сергей Николаевич", "head@sales.by", headRole);
+        User managerUser = createUserIfMissing("manager", "Иванов Иван Петрович", "ivanov@sales.by", managerRole);
+        ensureManager(managerUser, corporate, "Ведущий менеджер по продажам", LocalDate.now().minusYears(3));
     }
 
-    private User createUserIfNotExists(String login, String fullName, String email, Role role, String password) {
+    Role role(String name) {
+        return roleRepository.findByName(name).orElseGet(() -> {
+            Role role = new Role();
+            role.setName(name);
+            return roleRepository.save(role);
+        });
+    }
+
+    Department department(String name) {
+        return departmentRepository.findByName(name).orElseGet(() -> {
+            Department department = new Department();
+            department.setName(name);
+            return departmentRepository.save(department);
+        });
+    }
+
+    User createUserIfMissing(String login, String fullName, String email, Role role) {
         return userRepository.findByLogin(login).orElseGet(() -> {
             User user = new User();
             user.setLogin(login);
-            user.setPasswordHash(password);
+            user.setPasswordHash(passwordEncoder.encode(DEFAULT_PASSWORD));
             user.setFullName(fullName);
             user.setEmail(email);
             user.setRole(role);
             user.setIsActive(true);
+            log.info("Создан пользователь {} ({})", login, role.getName());
             return userRepository.save(user);
+        });
+    }
+
+    Manager ensureManager(User user, Department department, String position, LocalDate hireDate) {
+        return managerRepository.findByUserId(user.getId()).orElseGet(() -> {
+            Manager manager = new Manager();
+            manager.setUser(user);
+            manager.setDepartment(department);
+            manager.setPosition(position);
+            manager.setHireDate(hireDate);
+            manager.setIsActive(true);
+            return managerRepository.save(manager);
         });
     }
 }

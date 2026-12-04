@@ -1,25 +1,30 @@
-import React from 'react';
-import { Navigate } from 'react-router-dom';
-import { useAuth } from './AuthProvider';
+import type { ReactNode } from 'react';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { useAuth } from './AuthContext';
+import { homePath } from './homePath';
+import type { Role } from '../types';
 
-interface ProtectedRouteProps {
-  children: React.ReactNode;
-  allowedRoles?: string[];
+/** Пускает только аутентифицированных пользователей. */
+export function ProtectedRoute({ children }: { children: ReactNode }) {
+  const { token, user } = useAuth();
+  const location = useLocation();
+
+  if (!token || !user) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+  return <>{children}</>;
 }
 
-export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ 
-  children, 
-  allowedRoles 
-}) => {
-  const { token, user } = useAuth();
-
-  if (!token) {
-    return <Navigate to="/login" replace />;
+/** Ограничивает доступ к вложенным маршрутам набором ролей. */
+export function RoleGuard({ roles }: { roles: Role[] }) {
+  const { user } = useAuth();
+  if (!user || !roles.includes(user.role)) {
+    return <Navigate to={homePath(user?.role)} replace />;
   }
+  return <Outlet />;
+}
 
-  if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/" replace />;
-  }
-
-  return <>{children}</>;
-};
+export function HomeRedirect() {
+  const { user } = useAuth();
+  return <Navigate to={homePath(user?.role)} replace />;
+}
