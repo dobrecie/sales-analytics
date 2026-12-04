@@ -9,6 +9,7 @@ import type { Manager } from '../../types';
 import { getErrorMessage } from '../../utils/errors';
 import { DATE_FORMAT, formatDate, toApiDate } from '../../utils/format';
 import { RowActions } from './RowActions';
+import { QueryError } from '../QueryError';
 
 interface FormValues {
   departmentId?: number;
@@ -24,7 +25,7 @@ export function ManagersTab() {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Manager | null>(null);
 
-  const { data, isLoading } = useQuery({ queryKey: queryKeys.managers, queryFn: () => managerApi.getAll() });
+  const { data, isLoading, error } = useQuery({ queryKey: queryKeys.managers, queryFn: () => managerApi.getAll() });
   const { data: departments = [] } = useQuery({ queryKey: queryKeys.departments, queryFn: departmentApi.getAll });
 
   const save = useMutation({
@@ -36,9 +37,7 @@ export function ManagersTab() {
         isActive: values.isActive,
       }),
     onSuccess: () => {
-      [queryKeys.managers, queryKeys.departments, queryKeys.users].forEach((key) =>
-        queryClient.invalidateQueries({ queryKey: key }),
-      );
+      queryClient.invalidateQueries();
       message.success('Изменения сохранены');
       setEditing(null);
     },
@@ -76,6 +75,7 @@ export function ManagersTab() {
 
   return (
     <>
+      <QueryError error={error} />
       <Table columns={columns} dataSource={data ?? []} rowKey="id" loading={isLoading} scroll={{ x: 900 }} pagination={false} />
       <Modal
         title={editing ? `Менеджер: ${editing.fullName}` : ''}

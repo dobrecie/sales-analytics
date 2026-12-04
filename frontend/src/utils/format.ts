@@ -57,3 +57,20 @@ export const formatPeriod = (start: string, end: string) => {
   }
   return `${s.format(DATE_FORMAT)} – ${e.format(DATE_FORMAT)}`;
 };
+
+/**
+ * Форматирование числовых полей ввода по-русски: «1 500,5».
+ * Пока пользователь печатает, текст не трогаем, чтобы курсор не прыгал.
+ */
+export const numberInputFormat = {
+  formatter: (value: number | string | undefined, info: { userTyping: boolean; input: string }) => {
+    if (info.userTyping) return info.input;
+    if (value === undefined || value === '') return '';
+    const [int, frac] = String(value).split('.');
+    return int.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (frac !== undefined ? `,${frac}` : '');
+  },
+  parser: (text: string | undefined) => {
+    const normalized = (text ?? '').replace(/[\s\u00a0]/g, '').replace(',', '.');
+    return normalized === '' ? (undefined as unknown as number) : Number(normalized);
+  },
+};

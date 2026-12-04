@@ -1,6 +1,7 @@
 import { App } from 'antd';
 import type { FormInstance } from 'antd';
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { kpiDependentKeys } from '../../api/queryKeys';
 import { getErrorField, getErrorMessage } from '../../utils/errors';
 
 interface CrudApi<T, R> {
@@ -21,7 +22,10 @@ export function useCrudMutations<T, R>(
 ) {
   const { message } = App.useApp();
   const queryClient = useQueryClient();
-  const invalidate = () => keys.forEach((key) => queryClient.invalidateQueries({ queryKey: key }));
+  // Названия из справочников (клиенты, этапы, отделы) показываются в сделках, планах и отчётах —
+  // поэтому кроме своих ключей обновляем и всё, что от них зависит
+  const invalidate = () =>
+    [...keys, ...kpiDependentKeys].forEach((key) => queryClient.invalidateQueries({ queryKey: key }));
 
   const save = useMutation({
     mutationFn: ({ id, data }: { id?: number; data: R }) => (id ? api.update(id, data) : api.create(data)),

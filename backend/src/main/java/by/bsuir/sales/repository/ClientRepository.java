@@ -15,5 +15,7 @@ public interface ClientRepository extends JpaRepository<Client, Integer> {
 
     boolean existsByUnp(String unp);
 
+    java.util.Optional<Client> findByUnp(String unp);
+
     boolean existsByUnpAndIdNot(String unp, Integer id);
 }

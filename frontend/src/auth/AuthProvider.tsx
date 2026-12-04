@@ -1,6 +1,8 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { TOKEN_KEY, USER_KEY } from '../api/apiClient';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { SESSION_CHECK_EVENT, TOKEN_KEY, USER_KEY } from '../api/apiClient';
+import { profileApi } from '../api/authApi';
+import { queryKeys } from '../api/queryKeys';
 import type { AuthResponse, SessionUser } from '../types';
 import { AuthContext } from './AuthContext';
 
@@ -49,6 +51,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
+
+  // Администратор может сменить пользователю роль/ФИО, пока тот в системе. Сверяем сессию с сервером
+  // при возврате на вкладку, раз в минуту и после любого 403 — меню и доступные страницы обновятся сами.
+  const { refetch: refetchProfile } = useQuery({
+    queryKey: queryKeys.profile,
+    queryFn: async () => {
+      const profile = await profileApi.get();
+      const stored = readStoredUser();
+      if (
+        stored &&
+        (profile.role !== stored.role || profile.managerId !== stored.managerId || profile.fullName !== stored.fullName)
+      ) {
+        updateUser({ role: profile.role, managerId: profile.managerId, fullName: profile.fullName });
+        void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== queryKeys.profile[0] });
+      }
+      return profile;
+    },
+    enabled: !!token,
+    refetchOnWindowFocus: true,
+    refetchInterval: 60_000,
+  });
+
+  useEffect(() => {
+    if (!token) return;
+    const onCheck = () => void refetchProfile();
+    window.addEventListener(SESSION_CHECK_EVENT, onCheck);
+    return () => window.removeEventListener(SESSION_CHECK_EVENT, onCheck);
+  }, [token, refetchProfile]);
 
   const value = useMemo(
     () => ({ user, token, login, logout, updateUser }),

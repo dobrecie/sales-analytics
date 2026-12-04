@@ -75,6 +75,15 @@ export function DashboardPage() {
       />
 
       {error && <Alert type="error" showIcon title={getErrorMessage(error)} style={{ marginBottom: 16 }} />}
+      {data && data.metrics.newDeals + data.metrics.wonCount + data.metrics.lostCount === 0 && data.openDealsCount === 0 && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title="За выбранный период нет сделок"
+          description="Все показатели считаются автоматически по сделкам. Выберите другой период вверху справа или заведите сделки в разделе «Сделки» и переводите их по этапам — после перевода в «Успешно закрыта» сумма попадёт в выручку."
+        />
+      )}
 
       <KpiCards metrics={data?.metrics} loading={isLoading} />
 

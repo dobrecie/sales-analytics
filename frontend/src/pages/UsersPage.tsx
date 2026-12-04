@@ -11,6 +11,7 @@ import { PageHeader } from '../components/PageHeader';
 import { UserFormModal } from '../components/UserFormModal';
 import type { Role, User } from '../types';
 import { getErrorMessage } from '../utils/errors';
+import { QueryError } from '../components/QueryError';
 
 const ROLE_COLORS: Record<Role, string> = { ADMIN: 'red', HEAD: 'gold', MANAGER: 'blue' };
 
@@ -22,13 +23,12 @@ export function UsersPage() {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<Role | undefined>();
 
-  const { data: users, isLoading } = useQuery({ queryKey: queryKeys.users, queryFn: userApi.getAll });
+  const { data: users, isLoading, error } = useQuery({ queryKey: queryKeys.users, queryFn: userApi.getAll });
 
   const toggleMutation = useMutation({
     mutationFn: userApi.toggleActive,
     onSuccess: (u) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.users });
-      queryClient.invalidateQueries({ queryKey: queryKeys.managers });
+      queryClient.invalidateQueries();
       message.success(u.isActive ? `${u.login}: учётная запись разблокирована` : `${u.login}: учётная запись заблокирована`);
     },
     onError: (error) => message.error(getErrorMessage(error)),
@@ -97,6 +97,7 @@ export function UsersPage() {
           </Button>
         }
       />
+<QueryError error={error} />
       <Card>
         <Flex gap={12} wrap style={{ marginBottom: 16 }}>
           <Input.Search placeholder="Поиск по логину или ФИО" allowClear onChange={(e) => setSearch(e.target.value)} style={{ width: 280 }} />

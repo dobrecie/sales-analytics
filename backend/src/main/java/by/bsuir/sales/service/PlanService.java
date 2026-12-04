@@ -34,9 +34,14 @@ public class PlanService {
 
     @Transactional(readOnly = true)
     public List<PlanDto> getPlans(LocalDate periodStart, LocalDate periodEnd, Integer managerId) {
+        // Без параметров — все планы; ограничение длины периода проверяем, только если период задан явно
         LocalDate start = periodStart != null ? periodStart : LocalDate.of(1900, 1, 1);
         LocalDate end = periodEnd != null ? periodEnd : LocalDate.of(2999, 12, 31);
-        KpiService.validatePeriod(start, end);
+        if (periodStart != null && periodEnd != null) {
+            KpiService.validatePeriod(start, end);
+        } else if (start.isAfter(end)) {
+            throw new BusinessException("Дата начала периода позже даты окончания", "periodStart");
+        }
 
         List<SalesPlan> plans = managerId != null
                 ? planRepository.findOverlappingPeriodByManager(managerId, start, end)

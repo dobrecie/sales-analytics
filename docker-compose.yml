@@ -40,6 +40,8 @@ services:
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
       CORS_ORIGINS: http://localhost:8080,http://localhost:5173
+      DEMO_DATA: ${DEMO_DATA:-true}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Minsk}
     ports:
       - "9090:9090"
     depends_on:

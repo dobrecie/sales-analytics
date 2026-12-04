@@ -37,8 +37,12 @@ public class ReportService {
 
     public enum ReportType { MONTHLY, QUARTERLY, YEARLY }
 
-    /** Отчётный интервал, обрезанный по границам запрошенного периода. */
-    record Bucket(String key, String label, LocalDate start, LocalDate end) {
+    /**
+     * Отчётный интервал: start/end обрезаны по границам запрошенного периода (для факта),
+     * fullStart/fullEnd — календарные границы месяца/квартала/года (для поиска плана: план на декабрь
+     * должен попасть в отчёт и тогда, когда период заканчивается сегодняшним 5 декабря).
+     */
+    record Bucket(String key, String label, LocalDate start, LocalDate end, LocalDate fullStart, LocalDate fullEnd) {
     }
 
     private final DealRepository dealRepository;
@@ -77,7 +81,7 @@ public class ReportService {
                 List<Deal> managerDeals = dealsByManager.getOrDefault(manager.getId(), List.of());
                 rows.add(row(bucket.key(), bucket.label(), manager.getId(), Mappers.managerName(manager),
                         KpiCalculator.calculate(managerDeals, bucket.start(), bucket.end()),
-                        AnalysisService.revenuePlanInside(plans, manager.getId(), bucket.start(), bucket.end())));
+                        AnalysisService.revenuePlanInside(plans, manager.getId(), bucket.fullStart(), bucket.fullEnd())));
             }
         }
 
@@ -134,7 +138,8 @@ public class ReportService {
             };
             result.add(new Bucket(key, label,
                     KpiCalculator.max(cursor, start),
-                    KpiCalculator.min(next.minusDays(1), end)));
+                    KpiCalculator.min(next.minusDays(1), end),
+                    cursor, next.minusDays(1)));
             cursor = next;
         }
         return result;

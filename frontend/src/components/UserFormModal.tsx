@@ -54,9 +54,8 @@ export function UserFormModal({ open, user, onClose }: { open: boolean; user: Us
           })
         : userApi.create(values),
     onSuccess: () => {
-      [queryKeys.users, queryKeys.managers, queryKeys.departments].forEach((key) =>
-        queryClient.invalidateQueries({ queryKey: key }),
-      );
+      // ФИО и подразделения видны почти на всех страницах — обновляем все данные
+      queryClient.invalidateQueries();
       message.success(user ? 'Учётная запись обновлена' : 'Пользователь создан');
       onClose();
     },

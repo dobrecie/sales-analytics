@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Empty, Flex, Form, Segmented, Table, Typography } from 'antd';
 import type { TableProps } from 'antd';
-import { DownloadOutlined, FileSearchOutlined } from '@ant-design/icons';
+import { DownloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import dayjs, { type Dayjs } from 'dayjs';
 import { reportApi } from '../api/kpiApi';
@@ -33,16 +33,18 @@ export function ReportsPage() {
   const [managerId, setManagerId] = useState<number | undefined>();
   const [period, setPeriod] = useState<[Dayjs, Dayjs]>([dayjs().startOf('year'), dayjs()]);
   const [hideEmpty, setHideEmpty] = useState(true);
-  // Отчёт формируется по кнопке: запрос выполняется только после выбора параметров
-  const [params, setParams] = useState<ReportParams | null>(null);
+  // Отчёт строится сразу и перестраивается при изменении любого параметра
+  const params: ReportParams = { type, managerId, ...toPeriodParams(period) };
 
   const { data: report, isFetching, error } = useQuery({
     queryKey: [...queryKeys.reports, params],
-    queryFn: () => reportApi.get(params!),
-    enabled: !!params,
+    queryFn: () => reportApi.get(params),
+    placeholderData: (prev) => prev,
   });
 
-  const rows = (report?.rows ?? []).filter((r) => !hideEmpty || r.newDeals > 0 || r.wonCount > 0 || r.lostCount > 0);
+  const rows = (report?.rows ?? []).filter(
+    (r) => !hideEmpty || r.newDeals > 0 || r.wonCount > 0 || r.lostCount > 0 || r.revenuePlan !== null,
+  );
 
   const columns: TableProps<ReportRow>['columns'] = [
     {
@@ -102,7 +104,7 @@ export function ReportsPage() {
 
   return (
     <>
-      <PageHeader title="Отчёты" subtitle="Сводные показатели по менеджерам за период с экспортом в CSV (Excel)" />
+      <PageHeader title="Отчёты" subtitle="Выберите тип отчёта, менеджера и период — таблица обновится сама. Кнопка «Экспорт в CSV» сохраняет отчёт для Excel." />
       <Card style={{ marginBottom: 16 }}>
         <Form layout="inline" style={{ rowGap: 12 }}>
           <Form.Item label="Тип отчёта">
@@ -117,16 +119,6 @@ export function ReportsPage() {
           </Form.Item>
           <Form.Item label="Период">
             <PeriodPicker value={period} onChange={setPeriod} />
-          </Form.Item>
-          <Form.Item>
-            <Button
-              type="primary"
-              icon={<FileSearchOutlined />}
-              loading={isFetching}
-              onClick={() => setParams({ type, managerId, ...toPeriodParams(period) })}
-            >
-              Сформировать
-            </Button>
           </Form.Item>
         </Form>
       </Card>
@@ -158,8 +150,8 @@ export function ReportsPage() {
           )
         }
       >
-        {!params ? (
-          <Empty description="Выберите параметры и нажмите «Сформировать»" />
+        {report && rows.length === 0 && !isFetching ? (
+          <Empty description="За выбранный период нет ни сделок, ни планов. Выберите другой период или менеджера." />
         ) : (
           <Table
             columns={columns}

@@ -68,7 +68,7 @@ public class UserService {
         user.setIsActive(true);
         user = userRepository.save(user);
 
-        Manager manager = syncManager(user, request.departmentId(), request.position());
+        Manager manager = syncManager(user, request.departmentId(), request.position(), true);
         return toDto(user, manager);
     }
 
@@ -81,6 +81,7 @@ public class UserService {
             throw new BusinessException("Нельзя снять с себя роль администратора", "role");
         }
 
+        boolean becameManager = !MANAGER_ROLE.equals(user.getRole().getName()) && MANAGER_ROLE.equals(request.role());
         user.setFullName(request.fullName().trim());
         user.setEmail(blankToNull(request.email()));
         user.setRole(loadRole(request.role()));
@@ -89,7 +90,7 @@ public class UserService {
         }
         user = userRepository.save(user);
 
-        Manager manager = syncManager(user, request.departmentId(), request.position());
+        Manager manager = syncManager(user, request.departmentId(), request.position(), becameManager);
         return toDto(user, manager);
     }
 
@@ -103,14 +104,22 @@ public class UserService {
         }
         user.setIsActive(!Boolean.TRUE.equals(user.getIsActive()));
         user = userRepository.save(user);
-        return toDto(user, managerRepository.findByUserId(user.getId()).orElse(null));
+
+        // Заблокированный сотрудник не должен предлагаться в списках менеджеров и попадать в расчёты
+        Manager manager = managerRepository.findByUserId(user.getId()).orElse(null);
+        if (manager != null) {
+            manager.setIsActive(user.getIsActive() && MANAGER_ROLE.equals(user.getRole().getName()));
+            managerRepository.save(manager);
+        }
+        return toDto(user, manager);
     }
 
     /**
      * Приводит запись менеджера в соответствие с ролью пользователя:
-     * роль MANAGER — запись создаётся/активируется, иная роль — деактивируется.
+     * роль MANAGER — запись создаётся (и активируется, только если роль назначена сейчас — иначе
+     * деактивацию из справочника «Менеджеры» не отменяет обычное редактирование), иная роль — деактивируется.
      */
-    private Manager syncManager(User user, Integer departmentId, String position) {
+    private Manager syncManager(User user, Integer departmentId, String position, boolean activate) {
         Manager manager = managerRepository.findByUserId(user.getId()).orElse(null);
         boolean isManagerRole = MANAGER_ROLE.equals(user.getRole().getName());
 
@@ -127,8 +136,11 @@ public class UserService {
             manager.setUser(user);
             manager.setHireDate(LocalDate.now());
             manager.setPosition("Менеджер по продажам");
+            activate = true;
         }
-        manager.setIsActive(true);
+        if (activate) {
+            manager.setIsActive(Boolean.TRUE.equals(user.getIsActive()));
+        }
         if (departmentId != null) {
             Department department = departmentRepository.findById(departmentId)
                     .orElseThrow(() -> new NotFoundException("Подразделение не найдено"));
@@ -136,6 +148,8 @@ public class UserService {
         }
         if (position != null && !position.isBlank()) {
             manager.setPosition(position.trim());
+        } else if (manager.getId() != null) {
+            manager.setPosition(null); // очистка поля «Должность» при редактировании
         }
         return managerRepository.save(manager);
     }

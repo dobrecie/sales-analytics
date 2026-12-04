@@ -5,7 +5,7 @@ import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs, { type Dayjs } from 'dayjs';
 import { planApi } from '../api/kpiApi';
-import { queryKeys } from '../api/queryKeys';
+import { kpiDependentKeys, queryKeys } from '../api/queryKeys';
 import { CompletionProgress } from '../components/Completion';
 import { rowClassByStatus } from '../utils/labels';
 import { ManagerSelect } from '../components/ManagerSelect';
@@ -15,6 +15,7 @@ import type { Plan } from '../types';
 import { getErrorMessage } from '../utils/errors';
 import { formatKpiValue, formatPeriod } from '../utils/format';
 import { PERIOD_TYPE_LABELS, periodBounds, toPeriodParams, type PeriodType } from '../utils/period';
+import { QueryError } from '../components/QueryError';
 
 export function PlansPage() {
   const { message } = App.useApp();
@@ -25,7 +26,7 @@ export function PlansPage() {
   const [formState, setFormState] = useState<{ open: boolean; plan: Plan | null }>({ open: false, plan: null });
 
   const params = { ...toPeriodParams(periodBounds(periodType, periodDate)), managerId };
-  const { data: plans, isLoading } = useQuery({
+  const { data: plans, isLoading, error } = useQuery({
     queryKey: [...queryKeys.plans, params],
     queryFn: () => planApi.getAll(params),
   });
@@ -33,9 +34,7 @@ export function PlansPage() {
   const deleteMutation = useMutation({
     mutationFn: planApi.remove,
     onSuccess: () => {
-      [queryKeys.plans, queryKeys.analysis, queryKeys.managerKpi].forEach((key) =>
-        queryClient.invalidateQueries({ queryKey: key }),
-      );
+      kpiDependentKeys.forEach((key) => queryClient.invalidateQueries({ queryKey: key }));
       message.success('План удалён');
     },
     onError: (error) => message.error(getErrorMessage(error)),
@@ -93,6 +92,7 @@ export function PlansPage() {
           </Button>
         }
       />
+<QueryError error={error} />
       <Card>
         <Flex gap={12} wrap style={{ marginBottom: 16 }}>
           <Segmented

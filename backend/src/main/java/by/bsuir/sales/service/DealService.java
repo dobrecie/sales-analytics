@@ -190,7 +190,12 @@ public class DealService {
     private Manager resolveManager(Integer requestedManagerId) {
         AuthUser user = currentUserService.get();
         if (user.isManager()) {
-            return currentUserService.requireCurrentManager();
+            Manager current = currentUserService.requireCurrentManager();
+            if (!Boolean.TRUE.equals(current.getIsActive())) {
+                throw new BusinessException("Ваша карточка менеджера неактивна — создавать сделки нельзя. "
+                        + "Обратитесь к администратору");
+            }
+            return current;
         }
         if (requestedManagerId == null) {
             throw new BusinessException("Выберите менеджера", "managerId");

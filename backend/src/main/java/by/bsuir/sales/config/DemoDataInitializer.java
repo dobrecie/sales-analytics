@@ -36,7 +36,8 @@ import java.util.Random;
 
 /**
  * Демонстрационные данные: менеджеры, клиенты, сделки за 12 месяцев с историей этапов и планы.
- * Выполняется один раз — только если в БД ещё нет ни одной сделки.
+ * Выполняется один раз — если в БД ещё нет демо-пользователя {@code petrov}
+ * (в том числе поверх базы, созданной старой версией проекта).
  * Отключается свойством app.demo-data.enabled=false.
  */
 @Slf4j
@@ -61,7 +62,9 @@ public class DemoDataInitializer implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        if (dealRepository.count() > 0) {
+        // Маркер «демо уже создано» — пользователь petrov. Проверять «нет ни одной сделки» нельзя:
+        // в БД, созданной старой версией проекта, могли быть сделки, и тогда демо не появлялось вовсе.
+        if (userRepository.findByLogin("petrov").isPresent()) {
             return;
         }
         log.info("Заполнение демонстрационными данными...");
@@ -132,6 +135,11 @@ public class DemoDataInitializer implements CommandLineRunner {
         };
         List<Client> result = new ArrayList<>();
         for (int i = 0; i < data.length; i++) {
+            var existing = clientRepository.findByUnp(data[i][1]);
+            if (existing.isPresent()) {
+                result.add(existing.get());
+                continue;
+            }
             Client client = new Client();
             client.setName(data[i][0]);
             client.setUnp(data[i][1]);

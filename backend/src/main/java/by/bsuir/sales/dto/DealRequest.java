@@ -4,7 +4,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PastOrPresent;
+import by.bsuir.sales.validation.NotFutureDate;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
@@ -30,6 +30,6 @@ public record DealRequest(
         @Digits(integer = 12, fraction = 2, message = "Некорректная сумма")
         BigDecimal amount,
 
-        @PastOrPresent(message = "Дата создания не может быть в будущем")
+        @NotFutureDate(message = "Дата создания не может быть в будущем")
         LocalDate createdDate) {
 }

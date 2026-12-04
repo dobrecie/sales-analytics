@@ -23,6 +23,7 @@ import { nextStage, stageColor } from '../components/deals/stageUtils';
 import type { Deal } from '../types';
 import { getErrorMessage } from '../utils/errors';
 import { formatDate, formatMoney } from '../utils/format';
+import { QueryError } from '../components/QueryError';
 
 type StatusFilter = 'all' | 'open' | 'won' | 'lost';
 
@@ -40,7 +41,7 @@ export function DealsPage() {
   const [stageDeal, setStageDeal] = useState<Deal | null>(null);
   const [historyDeal, setHistoryDeal] = useState<Deal | null>(null);
 
-  const { data: deals, isLoading } = useQuery({
+  const { data: deals, isLoading, error } = useQuery({
     queryKey: [...queryKeys.deals, { managerId }],
     queryFn: () => dealApi.getAll(managerId),
   });
@@ -172,6 +173,7 @@ export function DealsPage() {
           </Button>
         }
       />
+<QueryError error={error} />
       <Card>
         <Flex gap={12} wrap style={{ marginBottom: 16 }}>
           <Input.Search

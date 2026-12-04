@@ -8,11 +8,12 @@ import { queryKeys } from '../../api/queryKeys';
 import type { Department, DepartmentRequest } from '../../types';
 import { RowActions } from './RowActions';
 import { useCrudMutations } from './useCrudMutations';
+import { QueryError } from '../QueryError';
 
 export function DepartmentsTab() {
   const [form] = Form.useForm<DepartmentRequest>();
   const [editing, setEditing] = useState<Department | null | undefined>(undefined);
-  const { data, isLoading } = useQuery({ queryKey: queryKeys.departments, queryFn: departmentApi.getAll });
+  const { data, isLoading, error } = useQuery({ queryKey: queryKeys.departments, queryFn: departmentApi.getAll });
   const { save, remove } = useCrudMutations(departmentApi, [queryKeys.departments, queryKeys.managers], form, () =>
     setEditing(undefined),
   );
@@ -41,6 +42,7 @@ export function DepartmentsTab() {
           Добавить подразделение
         </Button>
       </Flex>
+      <QueryError error={error} />
       <Table columns={columns} dataSource={data ?? []} rowKey="id" loading={isLoading} pagination={false} />
       <Modal
         title={editing ? 'Редактирование подразделения' : 'Новое подразделение'}

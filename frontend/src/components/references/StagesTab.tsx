@@ -8,12 +8,13 @@ import { kpiDependentKeys, queryKeys } from '../../api/queryKeys';
 import type { DealStage, DealStageRequest } from '../../types';
 import { RowActions } from './RowActions';
 import { useCrudMutations } from './useCrudMutations';
+import { QueryError } from '../QueryError';
 
 export function StagesTab() {
   const [form] = Form.useForm<DealStageRequest>();
   const [editing, setEditing] = useState<DealStage | null | undefined>(undefined);
   const isFinal = Form.useWatch('isFinal', form);
-  const { data, isLoading } = useQuery({ queryKey: queryKeys.stages, queryFn: stageApi.getAll });
+  const { data, isLoading, error } = useQuery({ queryKey: queryKeys.stages, queryFn: stageApi.getAll });
   const { save, remove } = useCrudMutations(stageApi, [queryKeys.stages, ...kpiDependentKeys], form, () =>
     setEditing(undefined),
   );
@@ -60,6 +61,7 @@ export function StagesTab() {
           Добавить этап
         </Button>
       </Flex>
+      <QueryError error={error} />
       <Table columns={columns} dataSource={data ?? []} rowKey="id" loading={isLoading} pagination={false} />
       <Modal
         title={editing ? 'Редактирование этапа' : 'Новый этап'}

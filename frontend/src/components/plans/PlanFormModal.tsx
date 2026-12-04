@@ -7,7 +7,7 @@ import { kpiTypeApi } from '../../api/referenceApi';
 import { queryKeys } from '../../api/queryKeys';
 import type { Plan, PlanRequest } from '../../types';
 import { getErrorField, getErrorMessage } from '../../utils/errors';
-import { DATE_FORMAT, toApiDate } from '../../utils/format';
+import { DATE_FORMAT, numberInputFormat, toApiDate } from '../../utils/format';
 import { PERIOD_TYPE_LABELS, periodBounds, type PeriodType } from '../../utils/period';
 import { ManagerSelect } from '../ManagerSelect';
 
@@ -158,10 +158,8 @@ export function PlanFormModal({ open, plan, onClose }: { open: boolean; plan: Pl
             style={{ width: '100%' }}
             min={0.01}
             precision={kpiCode === 'WON_COUNT' || kpiCode === 'NEW_DEALS' ? 0 : 2}
-            decimalSeparator=","
             suffix={UNIT_BY_CODE[kpiCode]}
-            formatter={(v) => `${v ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}
-            parser={(v) => Number((v ?? '').replace(/\s/g, '').replace(',', '.'))}
+            {...numberInputFormat}
           />
         </Form.Item>
       </Form>

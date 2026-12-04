@@ -220,6 +220,15 @@ export function AnalysisPage() {
         }
       />
       {error && <Alert type="error" showIcon title={getErrorMessage(error)} style={{ marginBottom: 16 }} />}
+      {data && data.totalPlans === 0 && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title="На выбранный период нет планов"
+          description="Анализ сравнивает план с фактом. Сначала задайте планы в разделе «Планы продаж» (менеджер, показатель, период, значение) — факт по сделкам программа посчитает сама. Или выберите другой период."
+        />
+      )}
       <Tabs
         items={[
           { key: 'analysis', label: 'План / факт', children: analysisTab },

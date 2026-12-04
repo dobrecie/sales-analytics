@@ -8,11 +8,12 @@ import { queryKeys } from '../../api/queryKeys';
 import type { KpiType, KpiTypeRequest } from '../../types';
 import { RowActions } from './RowActions';
 import { useCrudMutations } from './useCrudMutations';
+import { QueryError } from '../QueryError';
 
 export function KpiTypesTab() {
   const [form] = Form.useForm<KpiTypeRequest>();
   const [editing, setEditing] = useState<KpiType | null | undefined>(undefined);
-  const { data, isLoading } = useQuery({ queryKey: queryKeys.kpiTypes, queryFn: kpiTypeApi.getAll });
+  const { data, isLoading, error } = useQuery({ queryKey: queryKeys.kpiTypes, queryFn: kpiTypeApi.getAll });
   const { save, remove } = useCrudMutations(kpiTypeApi, [queryKeys.kpiTypes, queryKeys.plans], form, () =>
     setEditing(undefined),
   );
@@ -53,6 +54,7 @@ export function KpiTypesTab() {
           Добавить показатель
         </Button>
       </Flex>
+      <QueryError error={error} />
       <Table columns={columns} dataSource={data ?? []} rowKey="id" loading={isLoading} pagination={false} />
       <Modal
         title={editing ? 'Редактирование показателя' : 'Новый показатель'}

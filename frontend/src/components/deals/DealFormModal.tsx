@@ -8,7 +8,7 @@ import { kpiDependentKeys, queryKeys } from '../../api/queryKeys';
 import { useAuth } from '../../auth/AuthContext';
 import type { Deal, DealRequest } from '../../types';
 import { getErrorField, getErrorMessage } from '../../utils/errors';
-import { DATE_FORMAT, toApiDate } from '../../utils/format';
+import { DATE_FORMAT, numberInputFormat, toApiDate } from '../../utils/format';
 import { ManagerSelect } from '../ManagerSelect';
 
 interface DealFormModalProps {
@@ -119,9 +119,7 @@ export function DealFormModal({ open, deal, onClose }: DealFormModalProps) {
             min={0.01}
             step={1000}
             precision={2}
-            decimalSeparator=","
-            formatter={(v) => `${v ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}
-            parser={(v) => Number((v ?? '').replace(/\s/g, '').replace(',', '.'))}
+            {...numberInputFormat}
           />
         </Form.Item>
         <Form.Item name="createdDate" label="Дата создания">

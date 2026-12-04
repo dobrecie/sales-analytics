@@ -10,6 +10,7 @@ import type { Client, ClientRequest } from '../../types';
 import { ManagerSelect } from '../ManagerSelect';
 import { RowActions } from './RowActions';
 import { useCrudMutations } from './useCrudMutations';
+import { QueryError } from '../QueryError';
 
 export function ClientsTab() {
   const { user } = useAuth();
@@ -18,7 +19,7 @@ export function ClientsTab() {
   const [editing, setEditing] = useState<Client | null | undefined>(undefined); // undefined — модалка закрыта
   const [search, setSearch] = useState('');
 
-  const { data, isLoading } = useQuery({ queryKey: queryKeys.clients, queryFn: clientApi.getAll });
+  const { data, isLoading, error } = useQuery({ queryKey: queryKeys.clients, queryFn: clientApi.getAll });
   const { save, remove } = useCrudMutations(clientApi, [queryKeys.clients, queryKeys.deals], form, () => setEditing(undefined));
 
   const open = (client: Client | null) => {
@@ -60,6 +61,7 @@ export function ClientsTab() {
           Добавить клиента
         </Button>
       </Flex>
+      <QueryError error={error} />
       <Table columns={columns} dataSource={filtered} rowKey="id" loading={isLoading} scroll={{ x: 800 }} />
       <Modal
         title={editing ? 'Редактирование клиента' : 'Новый клиент'}

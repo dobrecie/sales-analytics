@@ -3,6 +3,8 @@ import type { ApiError } from '../types';
 
 export const TOKEN_KEY = 'token';
 export const USER_KEY = 'user';
+/** Событие «проверь сессию»: 403 может означать, что администратор сменил пользователю роль. */
+export const SESSION_CHECK_EVENT = 'session-check';
 
 const apiClient = axios.create({
   baseURL: '/api',
@@ -30,6 +32,9 @@ apiClient.interceptors.response.use(
       if (window.location.pathname !== '/login') {
         window.location.href = '/login';
       }
+    }
+    if (error.response?.status === 403 && !error.config?.url?.includes('/profile')) {
+      window.dispatchEvent(new Event(SESSION_CHECK_EVENT));
     }
     return Promise.reject(error);
   },
