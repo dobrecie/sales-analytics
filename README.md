@@ -245,6 +245,9 @@ docker compose --profile app up -d --build
 | REST API | http://localhost:9090/api |
 | pgAdmin | http://localhost:5050 (admin@sales.com / admin) |
 
+Нельзя одновременно запускать backend в Docker и локально (`./mvnw spring-boot:run`): оба занимают порт 9090.
+Порты можно поменять переменными `FRONTEND_PORT`, `BACKEND_PORT`, `DB_PORT`, `PGADMIN_PORT`.
+
 Остановить: `docker compose --profile app down`. Удалить и данные БД: `docker compose --profile app down -v`.
 
 ### Вариант Б — режим разработки (БД в Docker, код локально)
@@ -641,7 +644,8 @@ cd backend
 | Симптом | Решение |
 |---|---|
 | `Connection refused` к БД при старте backend | Не запущен PostgreSQL: `docker compose up -d`, проверьте `docker ps` |
-| Порт 5432 уже занят | Остановите локальный PostgreSQL или поменяйте порт в `docker-compose.yml` и `DB_URL` |
+| `ports are not available ... bind: address already in use` (9090, 8080, 5432 или 5050) | Порт занят другой программой — чаще всего backend, запущенным раньше через `./mvnw spring-boot:run` или IntelliJ. Остановите его (Ctrl+C в том терминале / Stop в IDE). Найти, кто занял порт: macOS/Linux — `lsof -i :9090`, Windows — `netstat -ano \| findstr :9090` и затем `taskkill /PID <номер> /F`. Или запустите на других портах: `BACKEND_PORT=9191 FRONTEND_PORT=8081 docker compose --profile app up -d --build` (Windows PowerShell: `$env:BACKEND_PORT=9191; docker compose --profile app up -d --build`) |
+| Порт 5432 уже занят | Остановите локальный PostgreSQL или запустите базу на другом порту: `DB_PORT=5433 docker compose up -d` (в режиме разработки тогда `DB_URL=jdbc:postgresql://localhost:5433/sales_analytics`) |
 | `FlywayValidateException: checksum mismatch` | Была изменена уже применённая миграция. Пересоздайте БД (`docker compose down -v`) или верните файл |
 | `Schema-validation: missing column` | БД создана старой версией проекта; пересоздайте: `docker compose down -v && docker compose up -d` |
 | На frontend «Сервер недоступен» | Backend не запущен на 9090 или фронт открыт не через `npm run dev` (нет прокси) |
